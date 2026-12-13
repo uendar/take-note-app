@@ -3,13 +3,10 @@ import { UserProvider } from './UserContext.jsx';
 import { ToastProvider } from './Toast.jsx';
 import Layout from './components/Layout.jsx';
 import { Empty } from './components/States.jsx';
+import NotesList from './pages/NotesList.jsx';
+import NotePage from './pages/NotePage.jsx';
+import TrashPage from './pages/TrashPage.jsx';
 
-// The real pages come in the next step.
-const Soon = ({ title }) => (
-  <div className="p-6">
-    <h1 className="text-lg font-semibold">{title}</h1>
-  </div>
-);
 
 export default function App() {
   return (
@@ -18,10 +15,10 @@ export default function App() {
         <UserProvider>
           <Routes>
             <Route element={<Layout />}>
-              <Route index element={<Soon title="Shënimet e mia" />} />
-              <Route path="shared" element={<Soon title="Të ndara me mua" />} />
-              <Route path="trash" element={<Soon title="Koshi" />} />
-              <Route path="notes/:id" element={<Soon title="Shënimi" />} />
+              <Route index element={<NotesList kind="own" />} />
+              <Route path="shared" element={<NotesList kind="shared" />} />
+              <Route path="trash" element={<TrashPage />} />
+              <Route path="notes/:id" element={<NotePage />} />
               <Route
                 path="*"
                 element={<Empty title="Faqja nuk u gjet" text="Ky adres nuk ekziston." />}
