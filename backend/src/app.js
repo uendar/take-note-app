@@ -1,7 +1,10 @@
 import express from 'express';
 import cors from 'cors';
 import { query } from './db.js';
-import { loadUser } from './middleware/auth.js';
+import { loadUser, requireUser } from './middleware/auth.js';
+import { notesRouter } from './routes/notes.js';
+import { trashRouter } from './routes/trash.js';
+import { countsRouter } from './routes/counts.js';
 import { unknownRoute, errorHandler } from './middleware/errors.js';
 
 export const app = express();
@@ -23,7 +26,9 @@ app.get('/api/users', async (_req, res) => {
   res.json(rows);
 });
 
-// TODO: notes and trash routes go here.
+app.use('/api/notes', requireUser, notesRouter);
+app.use('/api/trash', requireUser, trashRouter);
+app.use('/api/counts', requireUser, countsRouter);
 
 app.use(unknownRoute);
 app.use(errorHandler);
