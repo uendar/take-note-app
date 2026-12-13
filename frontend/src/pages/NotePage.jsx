@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api } from '../api.js';
 import { useAsync } from '../hooks/useAsync.js';
@@ -19,7 +19,9 @@ export default function NotePage() {
   if (error) {
     return (
       <>
-        <BackLink to="/" label="Shënimet e mia" />
+        <div className="border-b border-slate-200 px-4 py-4 sm:px-6">
+          <BackLink to="/" label="Shënimet e mia" />
+        </div>
         <ErrorState error={error} onRetry={error.status === 404 ? undefined : reload} />
       </>
     );
@@ -79,6 +81,16 @@ function OwnNote({ note, onSaved }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [busy, setBusy] = useState(false);
 
+  const dirty = title !== note.title || body !== note.body;
+
+  // the browser asks before the tab is closed or refreshed with unsaved edits
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
   async function save() {
     setBusy(true);
     setFieldErrors({});
@@ -121,6 +133,7 @@ function OwnNote({ note, onSaved }) {
         <span className="mr-auto">
           <BackLink to="/" label="Shënimet e mia" />
         </span>
+        {dirty && <span className="text-xs text-amber-700">Ndryshime të paruajtura</span>}
         <button
           onClick={moveToTrash}
           disabled={busy}

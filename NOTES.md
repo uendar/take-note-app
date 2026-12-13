@@ -1,0 +1,94 @@
+# Notes
+
+## How to run
+
+Nothing changed from the README in the repo root:
+
+```bash
+docker compose up -d
+cd backend && cp .env.example .env && npm install && npm run dev   # :4000
+cd frontend && npm install && npm run dev                          # :5173
+cd backend && npm test                                             # needs the DB running
+```
+
+`db/03_indexes.sql` is new. It only adds indexes, so after pulling this run
+`docker compose down -v && docker compose up -d` once to load it.
+
+Open the app at http://127.0.0.1:5173 if `localhost` shows something else on your machine.
+
+## Libraries I added
+
+Frontend only, the backend uses what the starter had.
+
+- `react-router`: every view needs its own URL, so refresh and the back button work.
+- `react-markdown` + `remark-gfm`: the seed notes use tables and task lists.
+  react-markdown does not render raw HTML and drops `javascript:` links, so a note
+  with `<script>` shows as plain text. That is why there is no extra sanitizer.
+
+I did not add a data fetching library, a state library or a test runner for the frontend.
+A small `useAsync` hook and two React contexts (user, toasts) were enough.
+
+## API decisions
+
+- **`:id` in `/api/trash/:id` is the note id**, not the `trash` row id. It matches the
+  notes routes and the frontend only ever knows note ids.
+- **404 vs 403.** A note the user cannot see (not theirs, not shared, or trashed) is a 404,
+  so the API doesn't reveal that it exists. 403 is only for a note the user can see but
+  may not change (a shared one).
+- **A trashed note is a 404 on every `/api/notes` route**, even for its owner. The owner
+  finds it in `/api/trash`.
+- **Lists send an `excerpt`**, about 160 characters of plain text, instead of `body`. The
+  cards in the mockup show a two line preview.
+- **Extra endpoint `GET /api/counts`** for the sidebar numbers, so the frontend doesn't
+  have to load all three lists just to count them.
+- **`X-User-Id` is checked strictly** (digits only, within the Postgres integer range), so
+  something like `1e0` or a huge number is a clean 401, not a database error.
+- **Errors** are always `{ success: false, message, code }`, plus `errors` (per field) for
+  validation. Unknown routes, bad JSON, a too large body and unexpected errors all go
+  through the same handler. Unexpected errors are logged and the client only gets a general
+  message.
+- **Permanent delete** is one `DELETE FROM notes ... AND EXISTS (trash row)`. The foreign
+  keys cascade to `trash` and `note_shares`, so nothing else is deleted by hand.
+- **Trashing** uses `ON CONFLICT DO NOTHING`, so a double click can't turn into a 500.
+- The body size limit is 1 MB. The default 100 KB is too small for 50,000 characters of
+  non-ASCII text.
+
+## Frontend decisions
+
+- Switching the user remounts the page content (a `key` on the outlet), so everything is
+  fetched again for the new user. If a note page is open it goes back to the list, because
+  the new user may not be allowed to see that note.
+- The chosen user is kept in `localStorage`.
+- The mockup has no mobile navigation, so below `md` the sidebar becomes a top bar with a
+  menu button. The user picker is inside that menu.
+- Errors from the API are shown as they come (`message`), in a toast. For a save, the
+  field errors are also shown under the input.
+- The confirm state of *Fshi përgjithmonë* clears itself after 5 seconds.
+- Unsaved changes: a small "Ndryshime të paruajtura" label, and the browser asks before
+  the tab is closed or refreshed.
+
+## Tests
+
+`npm test` in `backend/` runs 21 tests against the real seeded database (no mocks).
+They run one file at a time (`--test-concurrency=1`) and every test that changes data puts
+it back in a `finally`. They cover the four required cases and also 401s, unknown routes,
+validation, and the trash rules.
+
+## What I would do with more time
+
+- Frontend tests (Vitest + Testing Library) for the trash confirm flow and the note editor.
+- Warn about unsaved changes when leaving through a link inside the app. That needs a data
+  router (`useBlocker`), and I kept the simpler `BrowserRouter`.
+- Bulk restore and delete in *Koshi*.
+- Search in the note body (that would need a search endpoint, lists don't send the body).
+- Pagination, the lists load everything. Fine for 44 notes, not for thousands.
+- A test that forces a 500 and checks nothing leaks.
+
+## Time spent
+
+TODO: fill in.
+
+## Tools
+
+I used an AI assistant (Claude Code) while building this, as the brief allows. I went through
+the code afterwards and can explain it.
