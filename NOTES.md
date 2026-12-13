@@ -64,6 +64,11 @@ A small `useAsync` hook and two React contexts (user, toasts) were enough.
 - Errors from the API are shown as they come (`message`), in a toast. For a save, the
   field errors are also shown under the input.
 - The confirm state of *Fshi përgjithmonë* clears itself after 5 seconds.
+- *Koshi* has checkboxes and a "select all". Bulk restore and delete call the same single-note
+  endpoints, one request per note, and report how many worked. If some fail, the toast shows
+  the first error message and the list reloads. I did not add bulk endpoints: it is not a
+  big saving for a few notes, and a failed request on one note should not undo the others.
+  Bulk delete needs the same second click to confirm.
 - Unsaved changes: a small "Ndryshime të paruajtura" label, and the browser asks before
   the tab is closed or refreshed.
 
@@ -79,7 +84,6 @@ validation, and the trash rules.
 - Frontend tests (Vitest + Testing Library) for the trash confirm flow and the note editor.
 - Warn about unsaved changes when leaving through a link inside the app. That needs a data
   router (`useBlocker`), and I kept the simpler `BrowserRouter`.
-- Bulk restore and delete in *Koshi*.
 - Search in the note body (that would need a search endpoint, lists don't send the body).
 - Pagination, the lists load everything. Fine for 44 notes, not for thousands.
 - A test that forces a 500 and checks nothing leaks.
