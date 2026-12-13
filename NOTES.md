@@ -9,6 +9,7 @@ docker compose up -d
 cd backend && cp .env.example .env && npm install && npm run dev   # :4000
 cd frontend && npm install && npm run dev                          # :5173
 cd backend && npm test                                             # needs the DB running
+cd frontend && npm test                                            # no backend needed
 ```
 
 `db/03_indexes.sql` is new. It only adds indexes, so after pulling this run
@@ -25,7 +26,11 @@ Frontend only, the backend uses what the starter had.
   react-markdown does not render raw HTML and drops `javascript:` links, so a note
   with `<script>` shows as plain text. That is why there is no extra sanitizer.
 
-I did not add a data fetching library, a state library or a test runner for the frontend.
+- `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/user-event`, `@testing-library/jest-dom`:
+  frontend tests. Vitest shares the Vite config, so there is nothing else to set up.
+  `jsdom` is pinned to v26, because v27 needs Node 22.12+ and I was on 22.11.
+
+I did not add a data fetching library or a state library.
 A small `useAsync` hook and two React contexts (user, toasts) were enough.
 
 ## API decisions
@@ -79,9 +84,15 @@ They run one file at a time (`--test-concurrency=1`) and every test that changes
 it back in a `finally`. They cover the four required cases and also 401s, unknown routes,
 validation, and the trash rules.
 
+`npm test` in `frontend/` runs 28 Vitest tests. The `api` module is mocked, so they don't need
+the backend. They cover the API client (header, error messages, network failure, non-JSON
+answers), the date helpers, the safe Markdown rendering (script tags, `javascript:` links),
+the trash page (two click delete, restore, bulk actions, a partial failure, error and empty
+states) and the note page (read-only shared note, field errors from the API, unsaved changes).
+I checked that the tests fail when I break the confirm step or the link filtering.
+
 ## What I would do with more time
 
-- Frontend tests (Vitest + Testing Library) for the trash confirm flow and the note editor.
 - Warn about unsaved changes when leaving through a link inside the app. That needs a data
   router (`useBlocker`), and I kept the simpler `BrowserRouter`.
 - Search in the note body (that would need a search endpoint, lists don't send the body).
