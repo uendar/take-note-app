@@ -1,20 +1,16 @@
 import express from 'express';
 import cors from 'cors';
 import { query } from './db.js';
+import { loadUser } from './middleware/auth.js';
+import { unknownRoute, errorHandler } from './middleware/errors.js';
 
 export const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 
 // Fake auth: the frontend sends the "logged in" user's id in this header.
-// Treat it as trusted identity, but check that the user exists.
-app.use(async (req, res, next) => {
-  const id = Number(req.header('X-User-Id'));
-  if (!Number.isInteger(id) || id <= 0) return next();
-  const { rows } = await query('SELECT id, name, email FROM users WHERE id = $1', [id]);
-  req.user = rows[0];
-  next();
-});
+// Routes that need a user add requireUser.
+app.use(loadUser);
 
 app.get('/api/health', async (_req, res) => {
   const { rows } = await query('SELECT count(*)::int AS notes FROM notes');
@@ -27,4 +23,7 @@ app.get('/api/users', async (_req, res) => {
   res.json(rows);
 });
 
-// TODO: your routes go here.
+// TODO: notes and trash routes go here.
+
+app.use(unknownRoute);
+app.use(errorHandler);
