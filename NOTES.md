@@ -30,6 +30,9 @@ Frontend only, the backend uses what the starter had.
   frontend tests. Vitest shares the Vite config, so there is nothing else to set up.
   `jsdom` is pinned to v26, because v27 needs Node 22.12+ and I was on 22.11.
 
+- `@fontsource-variable/inter`: the design uses Inter. Self-hosting it means no request to
+  Google Fonts and it works offline.
+
 I did not add a data fetching library or a state library.
 A small `useAsync` hook and two React contexts (user, toasts) were enough.
 
@@ -79,10 +82,11 @@ A small `useAsync` hook and two React contexts (user, toasts) were enough.
 
 ## Tests
 
-`npm test` in `backend/` runs 21 tests against the real seeded database (no mocks).
+`npm test` in `backend/` runs 22 tests against the real seeded database (no mocks).
 They run one file at a time (`--test-concurrency=1`) and every test that changes data puts
 it back in a `finally`. They cover the four required cases and also 401s, unknown routes,
-validation, and the trash rules.
+validation, the trash rules, and a forced 500 that checks the client only gets a general
+message (no database text, no stack) while the real error is logged on the server.
 
 `npm test` in `frontend/` runs 28 Vitest tests. The `api` module is mocked, so they don't need
 the backend. They cover the API client (header, error messages, network failure, non-JSON
@@ -97,7 +101,6 @@ I checked that the tests fail when I break the confirm step or the link filterin
   router (`useBlocker`), and I kept the simpler `BrowserRouter`.
 - Search in the note body (that would need a search endpoint, lists don't send the body).
 - Pagination, the lists load everything. Fine for 44 notes, not for thousands.
-- A test that forces a 500 and checks nothing leaks.
 
 ## Time spent
 

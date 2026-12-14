@@ -1,4 +1,4 @@
-import { test, after } from 'node:test';
+import { test, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { call, stop } from '../test-utils/api.js';
 import { pool } from '../src/db.js';
@@ -78,4 +78,33 @@ test('an unknown route returns our own 404', async () => {
 test('a note that does not exist returns 404', async () => {
   assertOurError(await call('/api/notes/999999', { user: 1 }), 404);
   assertOurError(await call('/api/notes/999999', { user: 1, method: 'PATCH', body: { title: 'x' } }), 404);
+});
+
+test('an unexpected error returns a general 500 and leaks nothing', async () => {
+  // pretend the database blew up with a message that must never reach the client
+  const secret = 'invalid input syntax for type integer: "abc" (password=hunter2)';
+  const dbError = Object.assign(new Error(secret), { code: '22P02', stack: 'at secretFile.js:42' });
+  mock.method(pool, 'query', async () => {
+    throw dbError;
+  });
+  const logged = mock.method(console, 'error', () => {});
+
+  try {
+    const res = await call('/api/health');
+
+    assertOurError(res, 500);
+    assert.equal(res.body.code, 'SERVER_ERROR');
+
+    const text = JSON.stringify(res.body);
+    assert.doesNotMatch(text, /invalid input syntax|hunter2|22P02|secretFile|stack/);
+
+    // the real error is logged on the server instead
+    assert.equal(logged.mock.callCount(), 1);
+    assert.equal(logged.mock.calls[0].arguments[0], dbError);
+  } finally {
+    mock.restoreAll();
+  }
+
+  // and the app works again afterwards
+  assert.equal((await call('/api/health')).status, 200);
 });
