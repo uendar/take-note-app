@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useUser } from '../UserContext.jsx';
+import ErrorBoundary from './ErrorBoundary.jsx';
 import { ErrorState, Loading } from './States.jsx';
 
 const NAV = [
@@ -117,7 +118,9 @@ export default function Layout() {
           <Loading />
         ) : (
           // new key = everything below starts fresh for the chosen user
-          <Outlet key={userId} />
+          <ErrorBoundary resetKey={pathname}>
+            <Outlet key={userId} />
+          </ErrorBoundary>
         )}
       </main>
     </div>

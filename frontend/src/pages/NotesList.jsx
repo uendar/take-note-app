@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useAsync } from '../hooks/useAsync.js';
+import { matchesSearch } from '../search.js';
 import PageHeader from '../components/PageHeader.jsx';
 import NoteCard from '../components/NoteCard.jsx';
 import { Empty, ErrorState, Loading } from '../components/States.jsx';
@@ -26,8 +27,7 @@ export default function NotesList({ kind }) {
   const { data: notes, error, loading, reload } = useAsync(load, [kind]);
   const [search, setSearch] = useState('');
 
-  const term = search.trim().toLowerCase();
-  const visible = notes?.filter((n) => n.title.toLowerCase().includes(term));
+  const visible = notes?.filter((n) => matchesSearch(n.title, search));
 
   let content;
   if (loading) content = <Loading />;

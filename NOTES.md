@@ -47,6 +47,9 @@ A small `useAsync` hook and two React contexts (user, toasts) were enough.
   finds it in `/api/trash`.
 - **Lists send an `excerpt`**, about 160 characters of plain text, instead of `body`. The
   cards in the mockup show a two line preview.
+- **Every success response uses `{ success: true, ... }`**, including the two starter routes.
+  `/api/health` keeps `ok` and `notes` next to `success`, and `/api/users` now returns
+  `{ success: true, users: [...] }` instead of a bare array (the frontend was updated to match).
 - **Extra endpoint `GET /api/counts`** for the sidebar numbers, so the frontend doesn't
   have to load all three lists just to count them.
 - **`X-User-Id` is checked strictly** (digits only, within the Postgres integer range), so
@@ -77,21 +80,26 @@ A small `useAsync` hook and two React contexts (user, toasts) were enough.
   the first error message and the list reloads. I did not add bulk endpoints: it is not a
   big saving for a few notes, and a failed request on one note should not undo the others.
   Bulk delete needs the same second click to confirm.
+- The title search ignores case and accents, so `pergatitja` finds "Përgatitja" and `ceshtje`
+  finds "çështje". Anyone typing on a keyboard without ë and ç can still search.
+- An error boundary wraps the page content and the whole app. If a component throws while
+  rendering, the user gets a short message and a reload button instead of a blank page, and the
+  sidebar keeps working. It resets when you go to another page.
 - Unsaved changes: a small "Ndryshime të paruajtura" label, and the browser asks before
   the tab is closed or refreshed.
 
 ## Tests
 
-`npm test` in `backend/` runs 22 tests against the real seeded database (no mocks).
+`npm test` in `backend/` runs 24 tests against the real seeded database (no mocks).
 They run one file at a time (`--test-concurrency=1`) and every test that changes data puts
 it back in a `finally`. They cover the four required cases and also 401s, unknown routes,
 validation, the trash rules, and a forced 500 that checks the client only gets a general
 message (no database text, no stack) while the real error is logged on the server.
 
-`npm test` in `frontend/` runs 28 Vitest tests. The `api` module is mocked, so they don't need
+`npm test` in `frontend/` runs 40 Vitest tests. The `api` module is mocked, so they don't need
 the backend. They cover the API client (header, error messages, network failure, non-JSON
 answers), the date helpers, the safe Markdown rendering (script tags, `javascript:` links),
-the trash page (two click delete, restore, bulk actions, a partial failure, error and empty
+the error boundary, the accent-insensitive search, the trash page (two click delete, restore, bulk actions, a partial failure, error and empty
 states) and the note page (read-only shared note, field errors from the API, unsaved changes).
 I checked that the tests fail when I break the confirm step or the link filtering.
 

@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { UserProvider } from './UserContext.jsx';
 import { ToastProvider } from './Toast.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Layout from './components/Layout.jsx';
 import { Empty } from './components/States.jsx';
 import NotesList from './pages/NotesList.jsx';
@@ -10,6 +11,7 @@ import TrashPage from './pages/TrashPage.jsx';
 
 export default function App() {
   return (
+    <ErrorBoundary>
     <BrowserRouter>
       <ToastProvider>
         <UserProvider>
@@ -28,5 +30,6 @@ export default function App() {
         </UserProvider>
       </ToastProvider>
     </BrowserRouter>
+    </ErrorBoundary>
   );
 }

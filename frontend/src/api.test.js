@@ -23,6 +23,15 @@ describe('api client', () => {
     expect(init.headers['X-User-Id']).toBe('3');
   });
 
+  it('reads the user list from the success envelope', async () => {
+    mockFetch(200, { success: true, users: [{ id: 1, name: 'Arta Krasniqi' }] });
+
+    const users = await api.users();
+
+    expect(fetch.mock.calls[0][0]).toBe('/api/users');
+    expect(users).toEqual([{ id: 1, name: 'Arta Krasniqi' }]);
+  });
+
   it('sends a JSON body on PATCH', async () => {
     mockFetch(200, { success: true, note: { id: 1 } });
     setApiUser(1);

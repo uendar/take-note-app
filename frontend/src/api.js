@@ -46,11 +46,7 @@ async function request(path, { method = 'GET', body } = {}) {
 }
 
 export const api = {
-  users: async () => {
-    const res = await fetch('/api/users');
-    if (!res.ok) throw new ApiError('Përdoruesit nuk u ngarkuan.', res.status);
-    return res.json();
-  },
+  users: () => request('/users').then((d) => d.users),
   counts: () => request('/counts').then((d) => d.counts),
   myNotes: () => request('/notes').then((d) => d.notes),
   sharedNotes: () => request('/notes/shared').then((d) => d.notes),
